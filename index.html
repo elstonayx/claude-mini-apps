@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Apps</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2e3352;
+      --accent: #4f7cff;
+      --text: #e2e8f0;
+      --muted: #8892aa;
+      --radius: 14px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 3rem 2rem 2rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; }
+    header p { color: var(--muted); margin-top: 0.5rem; font-size: 0.9rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+      padding: 2.5rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s, transform 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+    .card-icon { font-size: 2rem; }
+    .card-title { font-size: 1rem; font-weight: 700; }
+    .card-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.25rem; }
+    .tag {
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      background: rgba(79,124,255,0.12);
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    footer {
+      margin-top: auto;
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Mini Apps</h1>
+  <p>A collection of interactive tools</p>
+</header>
+
+<div class="grid">
+  <a class="card" href="./condo-roi-calculator/">
+    <div class="card-icon">🇸🇬</div>
+    <div class="card-title">Singapore Condo ROI Calculator</div>
+    <div class="card-desc">
+      Calculate your return on investment for a condominium purchase in Singapore.
+      Includes BSD, ABSD, SSD, mortgage, property tax, MCST fees, rental income,
+      and a comparison against S&P 500 across multiple holding periods.
+    </div>
+    <div class="card-tags">
+      <span class="tag">Finance</span>
+      <span class="tag">Singapore</span>
+      <span class="tag">Real Estate</span>
+    </div>
+  </a>
+</div>
+
+<footer>Built with Claude Code</footer>
+
+</body>
+</html>

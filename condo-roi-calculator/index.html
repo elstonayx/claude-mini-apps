@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Singapore Condo ROI Calculator</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3352;
+      --accent: #4f7cff;
+      --accent2: #7c5cff;
+      --green: #34d399;
+      --red: #f87171;
+      --yellow: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #8892aa;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1d27 0%, #0f1117 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    header .flag { font-size: 1.8rem; }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header p { font-size: 0.8rem; color: var(--muted); margin-top: 0.1rem; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 0;
+      min-height: calc(100vh - 76px);
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .main {
+      padding: 1.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .section {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .section-header {
+      background: var(--surface);
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .section-body { padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .field { display: flex; flex-direction: column; gap: 0.3rem; }
+    .field label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+
+    input[type="number"], input[type="range"], select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.88rem;
+      padding: 0.5rem 0.75rem;
+      width: 100%;
+      transition: border-color 0.15s;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    input[type="range"] {
+      padding: 0.3rem 0;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    .input-with-prefix {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .input-with-prefix:focus-within { border-color: var(--accent); }
+    .input-prefix {
+      background: var(--surface);
+      padding: 0.5rem 0.6rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .input-with-prefix input {
+      border: none;
+      border-radius: 0;
+      background: var(--bg);
+    }
+    .input-with-prefix input:focus { outline: none; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .toggle-label { font-size: 0.82rem; color: var(--text); }
+
+    .toggle {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 22px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .toggle input:checked + .slider { background: var(--accent); }
+    .toggle input:checked + .slider::before { transform: translateX(18px); }
+
+    .range-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .range-value {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 3rem;
+      text-align: right;
+    }
+
+    /* Results */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem;
+    }
+
+    .stat-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    .stat-card .label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.3rem; }
+    .stat-card .value { font-size: 1.5rem; font-weight: 700; }
+    .stat-card .sub { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .yellow { color: var(--yellow); }
+    .blue { color: var(--accent); }
+
+    .breakdown-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .breakdown-table th {
+      text-align: left;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .breakdown-table td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid rgba(46,51,82,0.4);
+    }
+    .breakdown-table tr:last-child td { border-bottom: none; }
+    .breakdown-table td:last-child { text-align: right; font-weight: 600; }
+    .breakdown-table .total-row td {
+      font-weight: 700;
+      color: var(--text);
+      border-top: 1px solid var(--border);
+      border-bottom: none;
+    }
+    .breakdown-table .total-row td:last-child { color: var(--accent); }
+
+    .holding-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    .holding-table th {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    .holding-table th:first-child { text-align: left; }
+    .holding-table td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid rgba(46,51,82,0.3);
+      text-align: right;
+    }
+    .holding-table td:first-child { text-align: left; font-weight: 600; }
+    .holding-table tr:last-child td { border-bottom: none; }
+    .holding-table .highlight { background: rgba(79,124,255,0.07); }
+
+    .chart-wrap { position: relative; height: 280px; }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-green { background: rgba(52,211,153,0.15); color: var(--green); }
+    .badge-red { background: rgba(248,113,113,0.15); color: var(--red); }
+    .badge-yellow { background: rgba(251,191,36,0.15); color: var(--yellow); }
+
+    .info-box {
+      background: rgba(79,124,255,0.07);
+      border: 1px solid rgba(79,124,255,0.2);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab {
+      padding: 0.6rem 1rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: color 0.15s;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    .chart-section { padding: 1rem; }
+
+    .disclaimer {
+      font-size: 0.7rem;
+      color: var(--muted);
+      padding: 0.75rem 1rem;
+      border-top: 1px solid var(--border);
+      line-height: 1.5;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="flag">🇸🇬</div>
+  <div>
+    <h1>Singapore Condo ROI Calculator</h1>
+    <p>Stamp Duty · Mortgage · Property Tax · MCST · Capital Gains · S&amp;P 500 Comparison</p>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ───────────── SIDEBAR ───────────── -->
+  <aside class="sidebar">
+
+    <!-- Property Details -->
+    <div class="section">
+      <div class="section-header">🏠 Property Details</div>
+      <div class="section-body">
+        <div class="field">
+          <label>Purchase Price (SGD)</label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">S$</span>
+            <input type="number" id="purchasePrice" value="1500000" min="100000" step="10000" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Buyer Profile</label>
+            <select id="buyerProfile">
+              <option value="sc1">SC – 1st Property</option>
+              <option value="sc2">SC – 2nd Property</option>
+              <option value="sc3">SC – 3rd+ Property</option>
+              <option value="pr1">PR – 1st Property</option>
+              <option value="pr2">PR – 2nd+ Property</option>
+              <option value="foreigner">Foreigner</option>
+              <option value="entity">Entity / Company</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Property Type</label>
+            <select id="propertyType">
+              <option value="private">Private Condo</option>
+              <option value="ec">Executive Condo</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Renovation &amp; Other Upfront Costs (SGD)</label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">S$</span>
+            <input type="number" id="renovationCost" value="50000" min="0" step="5000" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Legal Fees (SGD)</label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">S$</span>
+            <input type="number" id="legalFees" value="3000" min="0" step="500" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Financing -->
+    <div class="section">
+      <div class="section-header">🏦 Financing</div>
+      <div class="section-body">
+        <div class="field">
+          <label>Loan-to-Value (LTV) Ratio</label>
+          <div class="range-display">
+            <input type="range" id="ltv" min="0" max="75" value="75" step="5" />
+            <span class="range-value" id="ltvDisplay">75%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Annual Interest Rate</label>
+          <div class="range-display">
+            <input type="range" id="interestRate" min="1" max="6" value="3.5" step="0.05" />
+            <span class="range-value" id="interestRateDisplay">3.50%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Loan Tenure (Years)</label>
+          <div class="range-display">
+            <input type="range" id="loanTenure" min="5" max="30" value="25" step="1" />
+            <span class="range-value" id="loanTenureDisplay">25 yrs</span>
+          </div>
+        </div>
+        <div class="info-box" id="loanInfo">Loan: S$1,125,000 · Monthly: S$5,739</div>
+      </div>
+    </div>
+
+    <!-- Ongoing Costs -->
+    <div class="section">
+      <div class="section-header">💰 Ongoing Costs</div>
+      <div class="section-body">
+        <div class="field">
+          <label>MCST Monthly Fee (SGD)</label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">S$</span>
+            <input type="number" id="mcstFee" value="400" min="0" step="50" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Home Insurance (Annual SGD)</label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">S$</span>
+            <input type="number" id="insurance" value="600" min="0" step="100" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Annual Value (AV) for Property Tax</label>
+          <div class="range-display">
+            <input type="range" id="annualValue" min="1" max="6" value="3" step="0.1" />
+            <span class="range-value" id="avDisplay">3.0%</span>
+          </div>
+          <div style="font-size:0.7rem;color:var(--muted)">As % of property value (IRAS estimate)</div>
+        </div>
+        <div class="field">
+          <label>Owner-Occupied?</label>
+          <div class="toggle-row">
+            <span class="toggle-label">Use owner-occupied tax rates</span>
+            <label class="toggle">
+              <input type="checkbox" id="ownerOccupied" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rental Income -->
+    <div class="section">
+      <div class="section-header">🔑 Rental Income</div>
+      <div class="section-body">
+        <div class="toggle-row">
+          <span class="toggle-label">Planning to rent out</span>
+          <label class="toggle">
+            <input type="checkbox" id="isRenting" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div id="rentalFields">
+          <div class="field" style="margin-top:0.5rem">
+            <label>Monthly Rental (SGD)</label>
+            <div class="input-with-prefix">
+              <span class="input-prefix">S$</span>
+              <input type="number" id="monthlyRent" value="4500" min="0" step="100" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Vacancy Rate</label>
+              <div class="input-with-prefix">
+                <span class="input-prefix">%</span>
+                <input type="number" id="vacancyRate" value="8" min="0" max="50" step="1" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Rental Income Tax</label>
+              <div class="input-with-prefix">
+                <span class="input-prefix">%</span>
+                <input type="number" id="rentalTaxRate" value="22" min="0" max="40" step="1" />
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Property Management Fee (% of rent)</label>
+            <div class="input-with-prefix">
+              <span class="input-prefix">%</span>
+              <input type="number" id="mgmtFee" value="0" min="0" max="20" step="0.5" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exit Strategy -->
+    <div class="section">
+      <div class="section-header">📈 Capital Gains &amp; Exit</div>
+      <div class="section-body">
+        <div class="field">
+          <label>Annual Property Appreciation</label>
+          <div class="range-display">
+            <input type="range" id="appreciation" min="-2" max="10" value="3" step="0.1" />
+            <span class="range-value" id="appreciationDisplay">3.0%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Agent Fee on Sale (% of sale price)</label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">%</span>
+            <input type="number" id="agentFee" value="2" min="0" max="5" step="0.25" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Holding Periods to Compare (years)</label>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+            <label style="font-size:0.8rem;display:flex;align-items:center;gap:0.3rem">
+              <input type="checkbox" id="hold3" checked /> 3yr
+            </label>
+            <label style="font-size:0.8rem;display:flex;align-items:center;gap:0.3rem">
+              <input type="checkbox" id="hold5" checked /> 5yr
+            </label>
+            <label style="font-size:0.8rem;display:flex;align-items:center;gap:0.3rem">
+              <input type="checkbox" id="hold10" checked /> 10yr
+            </label>
+            <label style="font-size:0.8rem;display:flex;align-items:center;gap:0.3rem">
+              <input type="checkbox" id="hold15" checked /> 15yr
+            </label>
+            <label style="font-size:0.8rem;display:flex;align-items:center;gap:0.3rem">
+              <input type="checkbox" id="hold20" checked /> 20yr
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- S&P 500 Comparison -->
+    <div class="section">
+      <div class="section-header">📊 S&amp;P 500 Comparison</div>
+      <div class="section-body">
+        <div class="field">
+          <label>S&amp;P 500 Annual Return (nominal)</label>
+          <div class="range-display">
+            <input type="range" id="spReturn" min="4" max="15" value="10" step="0.5" />
+            <span class="range-value" id="spReturnDisplay">10.0%</span>
+          </div>
+        </div>
+        <div class="info-box">
+          The S&amp;P 500 scenario invests your initial equity (downpayment + upfront costs) plus all annual net costs (when property costs exceed rental income) into an index fund, compounded annually.
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ───────────── MAIN ───────────── -->
+  <main class="main">
+
+    <!-- Summary Cards -->
+    <div class="summary-grid" id="summaryCards">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- Stamp Duty Breakdown -->
+    <div class="section">
+      <div class="section-header">🧾 Stamp Duty Breakdown</div>
+      <div class="section-body" style="padding:0">
+        <table class="breakdown-table" id="stampTable">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th style="text-align:right">Amount (SGD)</th>
+            </tr>
+          </thead>
+          <tbody id="stampBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Annual Cost Breakdown -->
+    <div class="section">
+      <div class="section-header">📅 Annual Cash Flow Breakdown</div>
+      <div class="section-body" style="padding:0">
+        <table class="breakdown-table" id="cashflowTable">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th style="text-align:right">Annual (SGD)</th>
+            </tr>
+          </thead>
+          <tbody id="cashflowBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Holding Period Comparison -->
+    <div class="section">
+      <div class="section-header">⏱ Holding Period Comparison</div>
+      <div class="section-body" style="padding:0;overflow-x:auto">
+        <table class="holding-table" id="holdingTable">
+          <thead>
+            <tr id="holdingHead"></tr>
+          </thead>
+          <tbody id="holdingBody"></tbody>
+        </table>
+      </div>
+      <div class="disclaimer">
+        * SSD applied for sales within 3 years (12% / 8% / 4% for years 1/2/3). ROI = (Net Proceeds − Total Cash Out) / Total Cash Invested. Annualised = CAGR on initial equity.
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="section">
+      <div class="tabs">
+        <div class="tab active" data-chart="bar">ROI Comparison</div>
+        <div class="tab" data-chart="cashflow">Cumulative Cash Flow</div>
+        <div class="tab" data-chart="equity">Equity Growth</div>
+      </div>
+      <div class="chart-section">
+        <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="disclaimer">
+        Property net proceeds vs S&amp;P 500 portfolio value with equivalent capital deployed. Charts update automatically as you adjust inputs.
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ─── CONSTANTS ───────────────────────────────────────────────────────────────
+
+const BSD_BANDS = [
+  { limit: 180000,    rate: 0.01 },
+  { limit: 360000,    rate: 0.02 },
+  { limit: 1000000,   rate: 0.03 },
+  { limit: 1500000,   rate: 0.04 },
+  { limit: 3000000,   rate: 0.05 },
+  { limit: Infinity,  rate: 0.06 },
+];
+
+const ABSD_RATES = {
+  sc1: 0.00,
+  sc2: 0.20,
+  sc3: 0.30,
+  pr1: 0.05,
+  pr2: 0.30,
+  foreigner: 0.60,
+  entity: 0.65,
+};
+
+const SSD_RATES = [
+  { years: 1, rate: 0.12 },
+  { years: 2, rate: 0.08 },
+  { years: 3, rate: 0.04 },
+];
+
+// Owner-Occupied Property Tax (2024)
+const OO_TAX_BANDS = [
+  { limit: 8000,     rate: 0.00 },
+  { limit: 55000,    rate: 0.04 },
+  { limit: 70000,    rate: 0.06 },
+  { limit: 85000,    rate: 0.10 },
+  { limit: 100000,   rate: 0.14 },
+  { limit: 115000,   rate: 0.20 },
+  { limit: 130000,   rate: 0.26 },
+  { limit: Infinity, rate: 0.32 },
+];
+
+// Non-Owner-Occupied Property Tax (2024)
+const NOO_TAX_BANDS = [
+  { limit: 30000,    rate: 0.10 },
+  { limit: 45000,    rate: 0.12 },
+  { limit: 60000,    rate: 0.14 },
+  { limit: 75000,    rate: 0.16 },
+  { limit: 90000,    rate: 0.18 },
+  { limit: 105000,   rate: 0.20 },
+  { limit: Infinity, rate: 0.22 },
+];
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+
+const $ = id => document.getElementById(id);
+const fmt = (n, dp = 0) => n.toLocaleString('en-SG', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+const fmtSGD = n => 'S$' + fmt(Math.round(n));
+
+function calcBSD(price) {
+  let tax = 0, prev = 0;
+  for (const band of BSD_BANDS) {
+    if (price <= prev) break;
+    const taxable = Math.min(price, band.limit) - prev;
+    tax += taxable * band.rate;
+    prev = band.limit;
+    if (band.limit === Infinity) break;
+  }
+  return tax;
+}
+
+function calcProgressiveTax(av, bands) {
+  let tax = 0, prev = 0;
+  for (const band of bands) {
+    if (av <= prev) break;
+    const taxable = Math.min(av, band.limit) - prev;
+    tax += taxable * band.rate;
+    prev = band.limit;
+    if (band.limit === Infinity) break;
+  }
+  return tax;
+}
+
+function calcMonthlyMortgage(principal, annualRate, years) {
+  if (principal <= 0) return 0;
+  const r = annualRate / 12;
+  const n = years * 12;
+  if (r === 0) return principal / n;
+  return principal * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+}
+
+function calcRemainingLoan(principal, annualRate, years, monthsPaid) {
+  if (principal <= 0) return 0;
+  const r = annualRate / 12;
+  const n = years * 12;
+  const monthly = calcMonthlyMortgage(principal, annualRate, years);
+  if (r === 0) return Math.max(0, principal - monthly * monthsPaid);
+  const remaining = principal * Math.pow(1 + r, monthsPaid) - monthly * (Math.pow(1 + r, monthsPaid) - 1) / r;
+  return Math.max(0, remaining);
+}
+
+function getSSD(holdYears, salePrice) {
+  for (const s of SSD_RATES) {
+    if (holdYears <= s.years) return salePrice * s.rate;
+  }
+  return 0;
+}
+
+// ─── MAIN CALCULATION ────────────────────────────────────────────────────────
+
+function calculate() {
+  // Inputs
+  const price        = parseFloat($('purchasePrice').value)     || 0;
+  const buyerProfile = $('buyerProfile').value;
+  const ltv          = parseFloat($('ltv').value) / 100;
+  const rate         = parseFloat($('interestRate').value) / 100;
+  const tenure       = parseInt($('loanTenure').value);
+  const mcst         = parseFloat($('mcstFee').value)           || 0;
+  const insurance    = parseFloat($('insurance').value)         || 0;
+  const avPct        = parseFloat($('annualValue').value) / 100;
+  const ownerOcc     = $('ownerOccupied').checked;
+  const isRenting    = $('isRenting').checked;
+  const monthlyRent  = parseFloat($('monthlyRent').value)       || 0;
+  const vacancy      = parseFloat($('vacancyRate').value) / 100;
+  const rentalTax    = parseFloat($('rentalTaxRate').value) / 100;
+  const mgmtFee      = parseFloat($('mgmtFee').value) / 100;
+  const appreciation = parseFloat($('appreciation').value) / 100;
+  const agentFee     = parseFloat($('agentFee').value) / 100;
+  const renovation   = parseFloat($('renovationCost').value)    || 0;
+  const legalFees    = parseFloat($('legalFees').value)         || 0;
+  const spReturn     = parseFloat($('spReturn').value) / 100;
+
+  const holdPeriods = [3, 5, 10, 15, 20].filter(y => $('hold' + y).checked);
+
+  // ── Stamp Duties ──────────────────────────────────────────
+  const bsd  = calcBSD(price);
+  const absd = price * ABSD_RATES[buyerProfile];
+  const totalStamp = bsd + absd;
+
+  // ── Financing ─────────────────────────────────────────────
+  const loan        = price * ltv;
+  const downpayment = price - loan;
+  const monthly     = calcMonthlyMortgage(loan, rate, tenure);
+  const annualMortgage = monthly * 12;
+
+  // ── Property Tax ──────────────────────────────────────────
+  const annualValue   = price * avPct;
+  const taxBands      = (ownerOcc && !isRenting) ? OO_TAX_BANDS : NOO_TAX_BANDS;
+  const annualPropTax = calcProgressiveTax(annualValue, taxBands);
+
+  // ── Annual Rental Income (net) ────────────────────────────
+  const grossRentalAnnual   = isRenting ? monthlyRent * 12 * (1 - vacancy) : 0;
+  const mgmtCost            = grossRentalAnnual * mgmtFee;
+  const rentalDeductions    = annualMortgage * 0; // simplified: full gross taxed minus allowable deductions
+  const taxableRental       = Math.max(0, grossRentalAnnual - mgmtCost);
+  const rentalIncomeTax     = taxableRental * rentalTax;
+  const netRentalAnnual     = grossRentalAnnual - mgmtCost - rentalIncomeTax;
+
+  // ── Annual Costs ──────────────────────────────────────────
+  const annualMCST      = mcst * 12;
+  const annualInsurance = insurance;
+  const totalAnnualCosts = annualMortgage + annualMCST + annualInsurance + annualPropTax;
+  const annualNetCashflow = netRentalAnnual - totalAnnualCosts; // negative = net expense
+
+  // ── Initial Investment ────────────────────────────────────
+  const initialInvestment = downpayment + totalStamp + legalFees + renovation;
+
+  // ── Holding Period Results ────────────────────────────────
+  const holdResults = holdPeriods.map(years => {
+    const salePrice     = price * Math.pow(1 + appreciation, years);
+    const ssd           = getSSD(years, salePrice);
+    const agentCost     = salePrice * agentFee;
+    const remainingLoan = calcRemainingLoan(loan, rate, tenure, years * 12);
+    const netProceeds   = salePrice - remainingLoan - ssd - agentCost;
+
+    // Total cash flows over holding period
+    const cumulativeAnnualCosts = years * totalAnnualCosts;
+    const cumulativeRental      = isRenting ? years * netRentalAnnual : 0;
+    const totalCashOut          = initialInvestment + cumulativeAnnualCosts - cumulativeRental;
+    const netGain               = netProceeds - totalCashOut;
+
+    // ROI based on initial equity only
+    const totalReturn  = netProceeds - initialInvestment - (cumulativeAnnualCosts - cumulativeRental);
+    const roi          = (totalReturn / initialInvestment) * 100;
+    const cagr         = (Math.pow(netProceeds / totalCashOut, 1 / years) - 1) * 100;
+
+    // Annual gross yield (if renting)
+    const grossYield   = isRenting ? (monthlyRent * 12 / price) * 100 : null;
+
+    // S&P500: invest same initial equity + each year's net cost difference
+    let spPortfolio = initialInvestment;
+    for (let y = 1; y <= years; y++) {
+      spPortfolio *= (1 + spReturn);
+      // If property is net expense that year, that cash would also go to S&P
+      if (annualNetCashflow < 0) {
+        spPortfolio += Math.abs(annualNetCashflow);
+      }
+      // If property generates net income, that income is withdrawn (not invested in S&P)
+    }
+
+    const spGain = spPortfolio - initialInvestment;
+    const spCAGR = (Math.pow(spPortfolio / initialInvestment, 1 / years) - 1) * 100;
+
+    return {
+      years, salePrice, ssd, agentCost, remainingLoan, netProceeds,
+      cumulativeAnnualCosts, cumulativeRental, totalCashOut,
+      netGain, roi, cagr, grossYield,
+      spPortfolio, spGain, spCAGR,
+      beatsSP: netProceeds > spPortfolio,
+    };
+  });
+
+  // ─────────── RENDER ──────────────────────────────────────
+  renderSummary(price, initialInvestment, bsd, absd, monthly, loan, holdResults);
+  renderStampTable(bsd, absd, totalStamp, price, buyerProfile);
+  renderCashflowTable({
+    annualMortgage, annualMCST, annualInsurance, annualPropTax,
+    grossRentalAnnual, mgmtCost, rentalIncomeTax, netRentalAnnual, annualNetCashflow,
+    isRenting,
+  });
+  renderHoldingTable(holdResults);
+  updateCharts(holdResults);
+
+  // Update loan info box
+  $('loanInfo').textContent =
+    `Loan: ${fmtSGD(loan)} · Monthly Payment: ${fmtSGD(monthly)} · Downpayment: ${fmtSGD(downpayment)}`;
+}
+
+// ─── RENDERERS ───────────────────────────────────────────────────────────────
+
+function renderSummary(price, init, bsd, absd, monthly, loan, holds) {
+  const ref = holds.find(h => h.years === 10) || holds[holds.length - 1];
+  const ltv = (loan / price * 100).toFixed(0);
+  $('summaryCards').innerHTML = `
+    <div class="stat-card">
+      <div class="label">Purchase Price</div>
+      <div class="value blue">${fmtSGD(price)}</div>
+      <div class="sub">LTV ${ltv}% · Loan ${fmtSGD(loan)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Total Initial Outlay</div>
+      <div class="value">${fmtSGD(init)}</div>
+      <div class="sub">Downpmt + Stamp + Fees + Reno</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Total Stamp Duty</div>
+      <div class="value ${absd > 0 ? 'red' : 'yellow'}">${fmtSGD(bsd + absd)}</div>
+      <div class="sub">BSD ${fmtSGD(bsd)} + ABSD ${fmtSGD(absd)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Monthly Mortgage</div>
+      <div class="value">${fmtSGD(monthly)}</div>
+      <div class="sub">Principal + Interest</div>
+    </div>
+    ${ref ? `
+    <div class="stat-card">
+      <div class="label">Net Proceeds (${ref.years}yr)</div>
+      <div class="value ${ref.netGain >= 0 ? 'green' : 'red'}">${fmtSGD(ref.netProceeds)}</div>
+      <div class="sub">Gain: ${fmtSGD(ref.netGain)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">CAGR vs S&P 500 (${ref.years}yr)</div>
+      <div class="value ${ref.cagr >= ref.spCAGR ? 'green' : 'red'}">${ref.cagr.toFixed(1)}%</div>
+      <div class="sub">S&P: ${ref.spCAGR.toFixed(1)}% · ${ref.beatsSP ? '✓ Property wins' : '✗ S&P wins'}</div>
+    </div>` : ''}
+  `;
+}
+
+function renderStampTable(bsd, absd, total, price, profile) {
+  const absdRate = (ABSD_RATES[profile] * 100).toFixed(0);
+  const profileLabel = {
+    sc1:'SC 1st Property', sc2:'SC 2nd Property', sc3:'SC 3rd+',
+    pr1:'PR 1st Property', pr2:'PR 2nd+', foreigner:'Foreigner', entity:'Entity'
+  }[profile];
+
+  $('stampBody').innerHTML = `
+    <tr>
+      <td>Buyer's Stamp Duty (BSD)<br/><span style="font-size:0.7rem;color:var(--muted)">Progressive: 1%–6% on purchase price</span></td>
+      <td>${fmtSGD(bsd)}</td>
+    </tr>
+    <tr>
+      <td>Additional BSD (ABSD)<br/><span style="font-size:0.7rem;color:var(--muted)">${profileLabel} · ${absdRate}% flat on purchase price</span></td>
+      <td>${absd > 0 ? fmtSGD(absd) : '<span style="color:var(--green)">S$0</span>'}</td>
+    </tr>
+    <tr class="total-row">
+      <td>Total Stamp Duty</td>
+      <td>${fmtSGD(total)}</td>
+    </tr>
+  `;
+}
+
+function renderCashflowTable(cf) {
+  const rows = [
+    { label: 'Mortgage Repayment (P+I)', value: cf.annualMortgage, cost: true },
+    { label: 'MCST / Maintenance Fees', value: cf.annualMCST, cost: true },
+    { label: 'Property Tax', value: cf.annualPropTax, cost: true },
+    { label: 'Home Insurance', value: cf.annualInsurance, cost: true },
+  ];
+  if (cf.isRenting) {
+    rows.push(
+      { label: 'Gross Rental Income', value: cf.grossRentalAnnual, cost: false },
+      { label: 'Management Fee', value: cf.mgmtCost, cost: true },
+      { label: 'Rental Income Tax', value: cf.rentalIncomeTax, cost: true },
+    );
+  }
+  const net = cf.isRenting ? cf.annualNetCashflow : -cf.totalAnnualCosts;
+  const html = rows.map(r => `
+    <tr>
+      <td>${r.label}</td>
+      <td style="color:${r.cost ? 'var(--red)' : 'var(--green)'}">
+        ${r.cost ? '-' : '+'}${fmtSGD(r.value)}
+      </td>
+    </tr>
+  `).join('');
+
+  const netLabel = net >= 0 ? 'Net Annual Income' : 'Net Annual Cash Cost';
+  $('cashflowBody').innerHTML = html + `
+    <tr class="total-row">
+      <td>${netLabel}</td>
+      <td style="color:${net >= 0 ? 'var(--green)' : 'var(--red)'}">${net >= 0 ? '+' : ''}${fmtSGD(net)}</td>
+    </tr>
+  `;
+}
+
+function renderHoldingTable(results) {
+  if (!results.length) {
+    $('holdingHead').innerHTML = '';
+    $('holdingBody').innerHTML = '<tr><td colspan="2" style="padding:1rem;color:var(--muted)">Select at least one holding period.</td></tr>';
+    return;
+  }
+  const cols = results.map(r => r.years + 'yr');
+  $('holdingHead').innerHTML = '<th>Metric</th>' + cols.map(c => `<th>${c}</th>`).join('');
+
+  const rows = [
+    { label: 'Sale Price', fn: r => fmtSGD(r.salePrice) },
+    { label: 'Remaining Loan', fn: r => fmtSGD(r.remainingLoan), muted: true },
+    { label: 'SSD', fn: r => r.ssd > 0 ? `<span class="badge badge-red">${fmtSGD(r.ssd)}</span>` : '<span style="color:var(--muted)">—</span>' },
+    { label: 'Agent Fee on Sale', fn: r => fmtSGD(r.agentCost), muted: true },
+    { label: 'Net Proceeds (after loan)', fn: r => fmtSGD(r.netProceeds), bold: true },
+    { label: 'Cumul. Costs (excl. stamp)', fn: r => fmtSGD(r.cumulativeAnnualCosts) },
+    { label: 'Cumul. Rental Income', fn: r => r.cumulativeRental > 0 ? `<span class="green">+${fmtSGD(r.cumulativeRental)}</span>` : '<span style="color:var(--muted)">—</span>' },
+    { label: 'Total Cash Deployed', fn: r => fmtSGD(r.totalCashOut), bold: true },
+    { label: 'Net Gain / (Loss)', fn: r => `<span class="${r.netGain >= 0 ? 'green' : 'red'}">${r.netGain >= 0 ? '+' : ''}${fmtSGD(r.netGain)}</span>`, bold: true },
+    { label: 'CAGR (property)', fn: r => `<span class="${r.cagr >= 0 ? 'green' : 'red'}">${r.cagr.toFixed(1)}%</span>`, bold: true },
+    { label: '──── S&P 500 ────', fn: () => '' },
+    { label: 'S&P 500 Portfolio', fn: r => `<span class="blue">${fmtSGD(r.spPortfolio)}</span>` },
+    { label: 'CAGR (S&P 500)', fn: r => `<span class="blue">${r.spCAGR.toFixed(1)}%</span>` },
+    { label: 'Winner', fn: r => r.beatsSP ? '<span class="badge badge-green">Property</span>' : '<span class="badge badge-red">S&P 500</span>' },
+  ];
+
+  $('holdingBody').innerHTML = rows.map(row => `
+    <tr>
+      <td style="${row.bold ? 'font-weight:700' : ''}${row.muted ? 'color:var(--muted);font-weight:400' : ''}">${row.label}</td>
+      ${results.map(r => `<td>${row.fn(r)}</td>`).join('')}
+    </tr>
+  `).join('');
+}
+
+// ─── CHARTS ──────────────────────────────────────────────────────────────────
+
+let barChartInst, cashflowChartInst, equityChartInst;
+let activeChart = 'bar';
+let lastResults = [];
+
+function updateCharts(results) {
+  lastResults = results;
+  if (activeChart === 'bar') renderBarChart(results);
+  else if (activeChart === 'cashflow') renderCashflowChart(results);
+  else renderEquityChart(results);
+}
+
+function destroyChart(inst) { if (inst) inst.destroy(); }
+
+function getChartDefaults() {
+  return {
+    color: '#e2e8f0',
+    plugins: {
+      legend: { labels: { color: '#8892aa', font: { size: 11 } } },
+    },
+    scales: {
+      x: { ticks: { color: '#8892aa' }, grid: { color: 'rgba(46,51,82,0.6)' } },
+      y: { ticks: { color: '#8892aa' }, grid: { color: 'rgba(46,51,82,0.6)' } },
+    },
+  };
+}
+
+function renderBarChart(results) {
+  destroyChart(barChartInst);
+  const ctx = document.querySelector('.chart-wrap canvas');
+  const labels = results.map(r => r.years + ' yrs');
+  barChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Property Net Proceeds (SGD)',
+          data: results.map(r => Math.round(r.netProceeds)),
+          backgroundColor: 'rgba(79,124,255,0.6)',
+          borderColor: '#4f7cff',
+          borderWidth: 1,
+          borderRadius: 4,
+        },
+        {
+          label: 'S&P 500 Portfolio (SGD)',
+          data: results.map(r => Math.round(r.spPortfolio)),
+          backgroundColor: 'rgba(52,211,153,0.6)',
+          borderColor: '#34d399',
+          borderWidth: 1,
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      ...getChartDefaults(),
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        ...getChartDefaults().plugins,
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${fmtSGD(ctx.raw)}`,
+          },
+        },
+      },
+    },
+  });
+}
+
+function renderCashflowChart(results) {
+  destroyChart(cashflowChartInst);
+  const ctx = document.querySelector('.chart-wrap canvas');
+  const maxYears = results.length ? Math.max(...results.map(r => r.years)) : 20;
+  const labels = Array.from({ length: maxYears }, (_, i) => `Yr ${i + 1}`);
+
+  const annualNet = parseFloat($('appreciation').value) / 100;
+  const price = parseFloat($('purchasePrice').value);
+  const annualMortgage = calcMonthlyMortgage(
+    price * parseFloat($('ltv').value) / 100,
+    parseFloat($('interestRate').value) / 100,
+    parseInt($('loanTenure').value)
+  ) * 12;
+
+  const isRenting = $('isRenting').checked;
+  const monthlyRent = parseFloat($('monthlyRent').value) || 0;
+  const vacancy = parseFloat($('vacancyRate').value) / 100;
+  const rentalTax = parseFloat($('rentalTaxRate').value) / 100;
+  const mgmtFee = parseFloat($('mgmtFee').value) / 100;
+  const mcst = parseFloat($('mcstFee').value) * 12;
+  const insurance = parseFloat($('insurance').value);
+  const avPct = parseFloat($('annualValue').value) / 100;
+  const ownerOcc = $('ownerOccupied').checked;
+  const annualValue = price * avPct;
+  const taxBands = (ownerOcc && !isRenting) ? OO_TAX_BANDS : NOO_TAX_BANDS;
+  const propTax = calcProgressiveTax(annualValue, taxBands);
+  const grossRental = isRenting ? monthlyRent * 12 * (1 - vacancy) : 0;
+  const netRental = grossRental * (1 - mgmtFee) * (1 - rentalTax);
+  const annualCost = annualMortgage + mcst + insurance + propTax;
+  const netAnnual = netRental - annualCost;
+
+  let cum = 0;
+  const cumData = labels.map(() => { cum += netAnnual; return Math.round(cum); });
+
+  cashflowChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Cumulative Net Cash Flow (SGD)',
+        data: cumData,
+        borderColor: cumData[cumData.length - 1] >= 0 ? '#34d399' : '#f87171',
+        backgroundColor: cumData[cumData.length - 1] >= 0 ? 'rgba(52,211,153,0.1)' : 'rgba(248,113,113,0.1)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 3,
+      }],
+    },
+    options: {
+      ...getChartDefaults(),
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        ...getChartDefaults().plugins,
+        tooltip: { callbacks: { label: ctx => ` ${fmtSGD(ctx.raw)}` } },
+      },
+    },
+  });
+}
+
+function renderEquityChart(results) {
+  destroyChart(equityChartInst);
+  const ctx = document.querySelector('.chart-wrap canvas');
+  const maxYears = results.length ? Math.max(...results.map(r => r.years)) : 20;
+  const labels = Array.from({ length: maxYears + 1 }, (_, i) => `Yr ${i}`);
+
+  const price = parseFloat($('purchasePrice').value);
+  const loan = price * parseFloat($('ltv').value) / 100;
+  const rate = parseFloat($('interestRate').value) / 100;
+  const tenure = parseInt($('loanTenure').value);
+  const apprec = parseFloat($('appreciation').value) / 100;
+
+  const propertyValue = labels.map((_, i) => Math.round(price * Math.pow(1 + apprec, i)));
+  const remaining = labels.map((_, i) => Math.round(calcRemainingLoan(loan, rate, tenure, i * 12)));
+  const equity = labels.map((_, i) => propertyValue[i] - remaining[i]);
+
+  equityChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Property Value',
+          data: propertyValue,
+          borderColor: '#4f7cff',
+          backgroundColor: 'rgba(79,124,255,0.08)',
+          fill: true,
+          tension: 0.2,
+          pointRadius: 2,
+        },
+        {
+          label: 'Outstanding Loan',
+          data: remaining,
+          borderColor: '#f87171',
+          backgroundColor: 'rgba(248,113,113,0.08)',
+          fill: true,
+          tension: 0.2,
+          pointRadius: 2,
+        },
+        {
+          label: 'Net Equity',
+          data: equity,
+          borderColor: '#34d399',
+          backgroundColor: 'rgba(52,211,153,0.08)',
+          fill: true,
+          tension: 0.2,
+          pointRadius: 2,
+        },
+      ],
+    },
+    options: {
+      ...getChartDefaults(),
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        ...getChartDefaults().plugins,
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmtSGD(ctx.raw)}` } },
+      },
+    },
+  });
+}
+
+// ─── EVENT LISTENERS ─────────────────────────────────────────────────────────
+
+function syncRange(rangeId, displayId, suffix, dp) {
+  const el = $(rangeId);
+  const disp = $(displayId);
+  el.addEventListener('input', () => {
+    disp.textContent = parseFloat(el.value).toFixed(dp) + suffix;
+    calculate();
+  });
+}
+
+syncRange('ltv', 'ltvDisplay', '%', 0);
+syncRange('interestRate', 'interestRateDisplay', '%', 2);
+syncRange('loanTenure', 'loanTenureDisplay', ' yrs', 0);
+syncRange('annualValue', 'avDisplay', '%', 1);
+syncRange('appreciation', 'appreciationDisplay', '%', 1);
+syncRange('spReturn', 'spReturnDisplay', '%', 1);
+
+document.querySelectorAll('input[type="number"], select, input[type="checkbox"]').forEach(el => {
+  el.addEventListener('change', calculate);
+  el.addEventListener('input', calculate);
+});
+
+// Rental field toggle
+$('isRenting').addEventListener('change', () => {
+  $('rentalFields').classList.toggle('hidden', !$('isRenting').checked);
+  calculate();
+});
+$('rentalFields').classList.add('hidden');
+
+// Chart tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeChart = tab.dataset.chart;
+
+    // Swap canvas
+    const section = tab.closest('.section').querySelector('.chart-section');
+    section.innerHTML = '<div class="chart-wrap"><canvas></canvas></div>';
+
+    updateCharts(lastResults);
+  });
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+calculate();
+</script>
+
+</body>
+</html>
